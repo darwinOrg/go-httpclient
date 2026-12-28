@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -27,8 +28,14 @@ const (
 
 var (
 	HttpTransport = &http.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
-		IdleConnTimeout: time.Duration(int64(time.Second) * defaultTimeoutSeconds),
+		TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
+		MaxIdleConns:        64,
+		MaxIdleConnsPerHost: 16,
+		IdleConnTimeout:     time.Duration(int64(time.Second) * defaultTimeoutSeconds),
+		DialContext: (&net.Dialer{
+			Timeout:   2 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
 	}
 
 	// Http2Transport 提供 h2c（明文 HTTP/2，prior knowledge）能力。
@@ -69,9 +76,15 @@ func newH2cTransport() *http.Transport {
 	protocols.SetHTTP2(true)
 	protocols.SetUnencryptedHTTP2(true)
 	return &http.Transport{
-		Protocols: protocols,
-		// 与 HttpTransport 保持一致：内网服务常用自签证书。
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		Protocols:           protocols,
+		TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
+		MaxIdleConns:        64,
+		MaxIdleConnsPerHost: 16,
+		IdleConnTimeout:     time.Duration(int64(time.Second) * defaultTimeoutSeconds),
+		DialContext: (&net.Dialer{
+			Timeout:   2 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
 	}
 }
 
