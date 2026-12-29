@@ -10,20 +10,18 @@ import (
 )
 
 type LBTransport struct {
-	service string
-	port    string
-	scheme  string
+	service   string
+	port      string
+	scheme    string
+	transport *http.Transport
 
 	mu       sync.RWMutex
 	backends []string
 	idx      uint64
 }
 
-func NewLBTransport(service, port, scheme string, refreshDuration time.Duration) *LBTransport {
-	if refreshDuration == 0 {
-		refreshDuration = 30 * time.Second
-	}
-	t := &LBTransport{service: service, port: port, scheme: scheme}
+func NewLBTransport(service, port, scheme string, transport *http.Transport, refreshDuration time.Duration) *LBTransport {
+	t := &LBTransport{service: service, port: port, scheme: scheme, transport: transport}
 	t.refresh()
 	go t.refreshLoop(refreshDuration) // DNS 刷新间隔
 	return t
@@ -44,6 +42,9 @@ func (t *LBTransport) refresh() {
 }
 
 func (t *LBTransport) refreshLoop(d time.Duration) {
+	if d == 0 {
+		d = 30 * time.Second
+	}
 	ticker := time.NewTicker(d)
 	defer ticker.Stop()
 	for range ticker.C {
@@ -76,5 +77,5 @@ func (t *LBTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 
 	// Host 头保留原始服务名，便于服务端日志/路由识别
 	req2.Header.Set("Host", t.service)
-	return http.DefaultTransport.RoundTrip(req2)
+	return t.transport.RoundTrip(req2)
 }
