@@ -90,6 +90,10 @@ func newH2cTransport() *http.Transport {
 	}
 }
 
+func DefaultHttpClient() *DgHttpClient {
+	return GlobalHttpClient
+}
+
 func NewHttpClient(roundTripper http.RoundTripper, timeoutSeconds int64) *DgHttpClient {
 	if timeoutSeconds == 0 {
 		timeoutSeconds = defaultTimeoutSeconds
