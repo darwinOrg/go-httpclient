@@ -26,8 +26,6 @@ const (
 	defaultMaxIdleConnsPerHost       = 16
 	defaultDialerTimeout             = 2 * time.Second
 	defaultDialerKeepAlive           = 30 * time.Second
-	useHttp11                        = "use_http11"
-	httpClientKey                    = "httpClient"
 )
 
 var (
@@ -50,7 +48,7 @@ var (
 
 	Client11         = NewHttpClient(HttpTransport, defaultTimeoutSeconds)
 	Client2          = NewHttpClient(Http2Transport, defaultTimeoutSeconds)
-	GlobalHttpClient = DefaultHttpClient()
+	GlobalHttpClient = Client2
 )
 
 type DgHttpClient struct {
@@ -90,10 +88,6 @@ func newH2cTransport() *http.Transport {
 			KeepAlive: defaultDialerKeepAlive,
 		}).DialContext,
 	}
-}
-
-func DefaultHttpClient() *DgHttpClient {
-	return utils.IfReturn(os.Getenv(useHttp11) == "true", Client11, Client2)
 }
 
 func NewHttpClient(roundTripper http.RoundTripper, timeoutSeconds int64) *DgHttpClient {
@@ -354,46 +348,30 @@ func (hc *DgHttpClient) DoPostFormUrlEncodedToStruct[T any](ctx *dgctx.DgContext
 	return utils.ConvertJsonBytesToBean[T](resp)
 }
 
-// ---------------------------------------------------------------- 包级兼容包装
-// 保留原有签名，委托给 ctx 上绑定的客户端，兼容既有跨仓库调用。
-
 func DoGetToResult[T any](ctx *dgctx.DgContext, url string, params map[string]string, headers map[string]string) (*result.Result[T], error) {
-	return GetHttpClient(ctx).DoGetToResult[T](ctx, url, params, headers)
+	return GlobalHttpClient.DoGetToResult[T](ctx, url, params, headers)
 }
 
 func DoGetToResultML[T any](ctx *dgctx.DgContext, url string, params map[string]string, headers map[string]string) (*result.ResultML[T], error) {
-	return GetHttpClient(ctx).DoGetToResultML[T](ctx, url, params, headers)
+	return GlobalHttpClient.DoGetToResultML[T](ctx, url, params, headers)
 }
 
 func DoGetToStruct[T any](ctx *dgctx.DgContext, url string, params map[string]string, headers map[string]string) (*T, error) {
-	return GetHttpClient(ctx).DoGetToStruct[T](ctx, url, params, headers)
+	return GlobalHttpClient.DoGetToStruct[T](ctx, url, params, headers)
 }
 
 func DoPostJsonToResult[T any](ctx *dgctx.DgContext, url string, params any, headers map[string]string) (*result.Result[T], error) {
-	return GetHttpClient(ctx).DoPostJsonToResult[T](ctx, url, params, headers)
+	return GlobalHttpClient.DoPostJsonToResult[T](ctx, url, params, headers)
 }
 
 func DoPostJsonToResultML[T any](ctx *dgctx.DgContext, url string, params any, headers map[string]string) (*result.ResultML[T], error) {
-	return GetHttpClient(ctx).DoPostJsonToResultML[T](ctx, url, params, headers)
+	return GlobalHttpClient.DoPostJsonToResultML[T](ctx, url, params, headers)
 }
 
 func DoPostJsonToStruct[T any](ctx *dgctx.DgContext, url string, params any, headers map[string]string) (*T, error) {
-	return GetHttpClient(ctx).DoPostJsonToStruct[T](ctx, url, params, headers)
+	return GlobalHttpClient.DoPostJsonToStruct[T](ctx, url, params, headers)
 }
 
 func DoPostFormUrlEncodedToStruct[T any](ctx *dgctx.DgContext, url string, params map[string]string, headers map[string]string) (*T, error) {
-	return GetHttpClient(ctx).DoPostFormUrlEncodedToStruct[T](ctx, url, params, headers)
-}
-
-func SetHttpClient(ctx *dgctx.DgContext, httpClient *DgHttpClient) {
-	ctx.SetExtraKeyValue(httpClientKey, httpClient)
-}
-
-func GetHttpClient(ctx *dgctx.DgContext) *DgHttpClient {
-	httpClient := ctx.GetExtraValue(httpClientKey)
-	if httpClient == nil {
-		return GlobalHttpClient
-	}
-
-	return httpClient.(*DgHttpClient)
+	return GlobalHttpClient.DoPostFormUrlEncodedToStruct[T](ctx, url, params, headers)
 }
