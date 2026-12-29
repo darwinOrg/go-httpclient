@@ -21,20 +21,24 @@ import (
 )
 
 const (
-	defaultTimeoutSeconds int64 = 300
-	useHttp11                   = "use_http11"
-	httpClientKey               = "httpClient"
+	defaultTimeoutSeconds      int64 = 300
+	defaultMaxIdleConns              = 64
+	defaultMaxIdleConnsPerHost       = 16
+	defaultDialerTimeout             = 2 * time.Second
+	defaultDialerKeepAlive           = 30 * time.Second
+	useHttp11                        = "use_http11"
+	httpClientKey                    = "httpClient"
 )
 
 var (
 	HttpTransport = &http.Transport{
 		TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
-		MaxIdleConns:        64,
-		MaxIdleConnsPerHost: 16,
+		MaxIdleConns:        defaultMaxIdleConns,
+		MaxIdleConnsPerHost: defaultMaxIdleConnsPerHost,
 		IdleConnTimeout:     time.Duration(int64(time.Second) * defaultTimeoutSeconds),
 		DialContext: (&net.Dialer{
-			Timeout:   2 * time.Second,
-			KeepAlive: 30 * time.Second,
+			Timeout:   defaultDialerTimeout,
+			KeepAlive: defaultDialerKeepAlive,
 		}).DialContext,
 	}
 
@@ -78,12 +82,12 @@ func newH2cTransport() *http.Transport {
 	return &http.Transport{
 		Protocols:           protocols,
 		TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
-		MaxIdleConns:        64,
-		MaxIdleConnsPerHost: 16,
+		MaxIdleConns:        defaultMaxIdleConns,
+		MaxIdleConnsPerHost: defaultMaxIdleConnsPerHost,
 		IdleConnTimeout:     time.Duration(int64(time.Second) * defaultTimeoutSeconds),
 		DialContext: (&net.Dialer{
-			Timeout:   2 * time.Second,
-			KeepAlive: 30 * time.Second,
+			Timeout:   defaultDialerTimeout,
+			KeepAlive: defaultDialerKeepAlive,
 		}).DialContext,
 	}
 }
