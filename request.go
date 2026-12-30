@@ -57,15 +57,7 @@ func CopyRequest(ctx *dgctx.DgContext, rawReq *http.Request, newUrl string, body
 		body = rawReq.Body
 	}
 
-	var (
-		newReq *http.Request
-		err    error
-	)
-	if ctx.GetInnerContext() != nil {
-		newReq, err = http.NewRequestWithContext(ctx.GetInnerContext(), rawReq.Method, newUrl, body)
-	} else {
-		newReq, err = http.NewRequest(rawReq.Method, newUrl, body)
-	}
+	newReq, err := http.NewRequest(rawReq.Method, newUrl, body)
 	if err != nil {
 		return nil, err
 	}
