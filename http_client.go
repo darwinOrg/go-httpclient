@@ -315,7 +315,7 @@ func (hc *DgHttpClient) DoGetToStruct[T any](ctx *dgctx.DgContext, url string, p
 		return nil, err
 	}
 
-	return utils.ConvertJsonBytesToBean[T](resp)
+	return convertJsonBytesToBean[T](ctx, url, resp)
 }
 
 func (hc *DgHttpClient) DoGetToResult[T any](ctx *dgctx.DgContext, url string, params map[string]string, headers map[string]string) (*result.Result[T], error) {
@@ -332,7 +332,7 @@ func (hc *DgHttpClient) DoPostJsonToStruct[T any](ctx *dgctx.DgContext, url stri
 		return nil, err
 	}
 
-	return utils.ConvertJsonBytesToBean[T](resp)
+	return convertJsonBytesToBean[T](ctx, url, resp)
 }
 
 func (hc *DgHttpClient) DoPostJsonToResult[T any](ctx *dgctx.DgContext, url string, params any, headers map[string]string) (*result.Result[T], error) {
@@ -349,7 +349,17 @@ func (hc *DgHttpClient) DoPostFormUrlEncodedToStruct[T any](ctx *dgctx.DgContext
 		return nil, err
 	}
 
-	return utils.ConvertJsonBytesToBean[T](resp)
+	return convertJsonBytesToBean[T](ctx, url, resp)
+}
+
+func convertJsonBytesToBean[T any](ctx *dgctx.DgContext, url string, data []byte) (*T, error) {
+	t, err := utils.ConvertJsonBytesToBean[T](data)
+	if err != nil {
+		dglogger.Errorf(ctx, "convert json bytes to bean failed | url: %s | data: %s | err: %v", url, string(data), err)
+		return nil, err
+	}
+
+	return t, nil
 }
 
 func DoGetToResult[T any](ctx *dgctx.DgContext, url string, params map[string]string, headers map[string]string) (*result.Result[T], error) {
